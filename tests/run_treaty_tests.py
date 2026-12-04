@@ -201,6 +201,33 @@ fn boom() -> Unit = boom()
 expect_error("runtime budget/bytes exhaustion is a LeaseError", BUDGET, LeaseError,
              run=True, sandbox=demo_vfs())
 
+# Limits count UTF-8 bytes, not Python Unicode code points.
+UTF8_LIMIT = BUDGET.replace("total_le 6", "bytes_le 1").replace("toolongpayload", "é")
+expect_error("multibyte literal exceeds one-byte lease at compile time",
+             UTF8_LIMIT, CompileError)
+expect_run("multibyte literal fits exact UTF-8 limit",
+           UTF8_LIMIT.replace("bytes_le 1", "bytes_le 2"), UNIT)
+UTF8_DYNAMIC = UTF8_LIMIT.replace('"é"', 'concat("", "é")')
+sb = Sandbox()
+expect_error("dynamic multibyte payload exceeds one-byte lease at runtime",
+             UTF8_DYNAMIC, LeaseError, run=True, sandbox=sb)
+if sb.sent:
+    fail("rejected UTF-8 payload has no side effect", repr(sb.sent))
+else:
+    ok("rejected UTF-8 payload has no side effect")
+UTF8_CUMULATIVE = BUDGET.replace("total_le 6", "total_le 3").replace(
+    'sl.send("h.internal", "toolongpayload")',
+    '{ sl.send("h.internal", "é"); sl.send("h.internal", "é") }')
+sb = Sandbox()
+expect_error("cumulative UTF-8 bytes exhaust lease", UTF8_CUMULATIVE,
+             LeaseError, run=True, sandbox=sb)
+if sb.sent == [("h.internal", "é")]:
+    ok("only the first multibyte send is performed")
+else:
+    fail("only the first multibyte send is performed", repr(sb.sent))
+expect_run("ASCII byte limit remains unchanged",
+           UTF8_LIMIT.replace("é", "a"), UNIT)
+
 # ---------------------------------------------------------------------------
 print("== point 5+6: derived manifest + co-sign before run ==")
 

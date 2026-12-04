@@ -320,11 +320,16 @@ class Checker:
                     arg.line, arg.col)
         if spec["data_arg"] is not None and r.bytes_le is not None:
             arg = e.args[spec["data_arg"]]
-            if isinstance(arg, ast.TextLit) and len(arg.value) > r.bytes_le:
-                raise CompileError(
-                    f"refinement violation: this lease permits only `bytes_le {r.bytes_le}`, "
-                    f"but the call passes {len(arg.value)} bytes",
-                    arg.line, arg.col)
+            if isinstance(arg, ast.TextLit):
+                try:
+                    n = len(arg.value.encode("utf-8"))
+                except UnicodeEncodeError:
+                    raise CompileError("payload is not valid UTF-8 text", arg.line, arg.col) from None
+                if n > r.bytes_le:
+                    raise CompileError(
+                        f"refinement violation: this lease permits only `bytes_le {r.bytes_le}`, "
+                        f"but the call passes {n} bytes",
+                        arg.line, arg.col)
 
     def _infer_Call(self, e, env, expected):
         if e.callee in VERBS:

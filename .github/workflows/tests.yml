@@ -1,0 +1,21 @@
+name: Reference language tests
+on:
+  pull_request:
+  push:
+    branches: [claude/ai-coding-language-dsxnxg]
+permissions:
+  contents: read
+jobs:
+  reference-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Python version
+        run: python3 --version
+      - name: Enochian reference suite
+        run: python3 tests/run_tests.py
+      - name: Treaty reference suite
+        run: python3 tests/run_treaty_tests.py
