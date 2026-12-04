@@ -196,7 +196,10 @@ class Interpreter:
                     f'refinement violation at runtime: host "{host}" is not "{r.host}"',
                     node.line, node.col)
         if spec["data_arg"] is not None:
-            n = len(args[spec["data_arg"]])
+            try:
+                n = len(args[spec["data_arg"]].encode("utf-8"))
+            except UnicodeEncodeError:
+                raise LeaseError("payload is not valid UTF-8 text", node.line, node.col) from None
             if r.bytes_le is not None and n > r.bytes_le:
                 raise LeaseError(
                     f"refinement violation at runtime: {n} bytes exceeds bytes_le {r.bytes_le}",

@@ -11,8 +11,8 @@ is a conjunction of at most four independent predicates:
 
     path under "P"     the path argument must have prefix P
     host eq "H"        the host argument must equal H
-    bytes_le N         a single call's data length must be <= N
-    total_le N         the lease's *cumulative* data length must stay <= N
+    bytes_le N         a single call's UTF-8 payload byte length must be <= N
+    total_le N         the lease's *cumulative* UTF-8 payload byte length must stay <= N
 
 `None` on a field means "unconstrained" (top) for that dimension.
 """
